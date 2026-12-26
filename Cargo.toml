@@ -4,6 +4,7 @@
 name = "ramshift"
 version = "0.1.0-rc.5"
 edition = "2024"
+license-file = "LICENSE"
 description = "Run a command with temporary build directories on Linux tmpfs"
 
 [profile.release]

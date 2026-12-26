@@ -1,12 +1,33 @@
 # RAMshift
 
-[Website](https://matrix6892.github.io/ramshift/) · [По-русски](README.ru.md) · [Agent guide](skills/ramshift/SKILL.md) · [Download for Linux x86-64](https://matrix6892.github.io/ramshift/releases/ramshift-0.1.0-rc.5-linux-x86_64.tar.gz) · [SHA-256](https://matrix6892.github.io/ramshift/releases/SHA256SUMS)
+**Give each coding agent a build directory in RAM.** One agent can run Rust tests while another checks the same checkout. They can reuse compiled dependencies after an edit without waiting on the same Cargo target directory.
 
-**Keep coding while your agents build.** RAMshift gives Rust builds and tests their own directories on `tmpfs`, a Linux filesystem backed by memory. Move temporary writes off a busy disk, reuse compiled dependencies between edits or give two agents separate build directories in the same working copy.
+[Linux guide](https://matrix6892.github.io/ramshift/) · [Agent guide](skills/ramshift/SKILL.md) · [Linux x86-64 download](https://matrix6892.github.io/ramshift/releases/ramshift-0.1.0-rc.5-linux-x86_64.tar.gz) · [Checksums](https://matrix6892.github.io/ramshift/releases/SHA256SUMS)
 
-On RAMshift RC4, the median test run after an edit took **3.42 s with a reused slot and 21.36 s with a fresh directory**. Ordinary Cargo with a warm target took 3.61 s. All three used tmpfs. The gain comes from reusing prior work. Try RAMshift when agents usually start clean or the disk slows down during builds. [Commands and five rounds of timings](https://matrix6892.github.io/ramshift/releases/edits.json)
+## Is it worth trying?
 
-Ask your coding agent [which project would benefit](https://matrix6892.github.io/ramshift/llms.txt) before installing. The prompt requests a read-only assessment.
+- **Agents start from scratch after each edit.** Keep a slot warm across runs.
+- **Two agents share a checkout.** Give them separate slots. Source files, ports, CPU and memory remain shared.
+- **A busy disk slows other work.** Put temporary writes on Linux tmpfs. Keep any result you need outside the pool.
+- **You already have a warm Cargo target on a fast SSD.** Time the same edit both ways before switching. Compilation or downloads may be the bottleneck.
+
+RAMshift checks available memory, visible container limits and temporary space before launch. It can decline a job. The check does not reserve memory or enforce a runtime limit.
+
+## How much time can reuse save?
+
+Median test time after five edits to RAMshift itself, measured on Linux with **RC4**. All three modes used tmpfs and the same compiler settings. Initial builds were excluded.
+
+| Build directory | Median per test run |
+| --- | ---: |
+| Fresh for each edit | 21.36 s |
+| Reused RAMshift slot | 3.42 s |
+| Reused Cargo target | 3.61 s |
+
+The difference here comes from keeping earlier work. This experiment did not compare RAM with disk. [See every run](docs/releases/edits.json).
+
+In a separate [RC5 launch check](docs/releases/starts.json), all 200 short probes returned the expected status across 100 simultaneous pairs. The probes tested allocation. Real builds may run out of memory or find both slots busy.
+
+[Ask an agent to assess your project](https://matrix6892.github.io/ramshift/llms.txt) using existing evidence before installing.
 
 ## First run
 
@@ -86,3 +107,9 @@ Use `ramshift_off` when finished and before switching modes. This session reuses
 - Use a Linux host with readable `/proc` and writable, executable `tmpfs`. Restricted containers may block supervision of child processes. A missing capability should be investigated before retrying. Native macOS and Windows are outside this release.
 
 [CLI details and troubleshooting](USAGE.md) · [Instructions for contributors and agents](AGENTS.md)
+
+## License
+
+RAMshift 0.1.0-rc.5 is source-available under the [Quiet Latch Source-Available Non-Commercial License (No Code Reuse)](LICENSE). You may read the source and build and run unmodified copies for non-commercial use. Code reuse and redistribution are prohibited. Commercial use requires a paid license.
+
+[Quiet Latch](https://matrix6892.github.io/quiet-latch/)
